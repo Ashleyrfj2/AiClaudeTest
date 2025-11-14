@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Music Visualizer PRO - Neural Audio Experience</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid rgba(0, 255, 255, 0.4);
+            backdrop-filter: blur(15px);
+            pointer-events: auto;
+            max-width: 450px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+        }
+
+        #controls h1 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #0ff;
+            text-shadow: 0 0 15px #0ff;
+            letter-spacing: 3px;
+            text-align: center;
+        }
+
+        .upload-zone {
+            border: 2px dashed rgba(0, 255, 255, 0.5);
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            margin: 15px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(0, 255, 255, 0.05);
+        }
+
+        .upload-zone:hover {
+            background: rgba(0, 255, 255, 0.15);
+            border-color: #0ff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .upload-zone.dragover {
+            background: rgba(0, 255, 255, 0.25);
+            border-color: #0ff;
+            transform: scale(1.02);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        input, button, select {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            color: #0ff;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            pointer-events: auto;
+            font-size: 13px;
+        }
+
+        button {
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(0, 255, 255, 0.2);
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        button:hover:not(:disabled) {
+            background: rgba(0, 255, 255, 0.5);
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.6);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        #info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 0, 255, 0.4);
+            backdrop-filter: blur(15px);
+            pointer-events: auto;
+            font-size: 12px;
+            max-width: 350px;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.3);
+        }
+
+        #info p {
+            margin: 8px 0;
+            color: #f0f;
+        }
+
+        .status {
+            color: #0f0;
+            text-shadow: 0 0 10px #0f0;
+            font-weight: bold;
+        }
+
+        #stats {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 0, 0.4);
+            backdrop-filter: blur(15px);
+            font-size: 12px;
+            min-width: 220px;
+            box-shadow: 0 0 30px rgba(255, 255, 0, 0.3);
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            color: #ff0;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 0, 0.2);
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            text-shadow: 0 0 5px #ff0;
+        }
+
+        #waveform-display {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 300px;
+            height: 100px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid rgba(0, 255, 0, 0.4);
+            border-radius: 10px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.3);
+        }
+
+        #waveform-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+        }
+
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 28px;
+            color: #0ff;
+            text-shadow: 0 0 30px #0ff;
+            pointer-events: none;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            50% { opacity: 0.6; transform: translate(-50%, -50%) scale(1.1); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .file-name {
+            color: #0f0;
+            font-weight: bold;
+            margin: 10px 0;
+            text-align: center;
+            text-shadow: 0 0 10px #0f0;
+        }
+
+        .slider-container {
+            margin: 15px 0;
+        }
+
+        .slider-label {
+            color: #0ff;
+            font-size: 11px;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: rgba(0, 255, 255, 0.2);
+            border: none;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #0ff;
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #0ff;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: #0ff;
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #0ff;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div id="ui-overlay">
+        <div id="controls">
+            <h1>⚡ QUANTUM VISUALIZER PRO ⚡</h1>
+
+            <div class="upload-zone" id="upload-zone">
+                <p style="color: #0ff; font-size: 14px; margin-bottom: 10px;">🎵 DROP AUDIO FILE HERE 🎵</p>
+                <p style="color: #888; font-size: 11px;">or click to browse</p>
+                <p style="color: #666; font-size: 10px; margin-top: 10px;">Supports: MP3, WAV, OGG, M4A</p>
+            </div>
+            <input type="file" id="audio-file" accept="audio/*">
+
+            <div class="file-name hidden" id="file-name"></div>
+
+            <select id="viz-mode">
+                <option value="quantum">Quantum Particles</option>
+                <option value="neural">Neural Network</option>
+                <option value="galaxy">Galaxy Spiral</option>
+                <option value="fractal">Fractal Geometry</option>
+                <option value="waveform">Waveform Tunnel</option>
+                <option value="dna">DNA Helix</option>
+            </select>
+
+            <div class="slider-container">
+                <div class="slider-label">
+                    <span>Particle Intensity</span>
+                    <span id="intensity-value">50</span>
+                </div>
+                <input type="range" id="intensity" min="0" max="100" value="50">
+            </div>
+
+            <div class="slider-container">
+                <div class="slider-label">
+                    <span>Bloom Effect</span>
+                    <span id="bloom-value">75</span>
+                </div>
+                <input type="range" id="bloom" min="0" max="100" value="75">
+            </div>
+
+            <div class="slider-container">
+                <div class="slider-label">
+                    <span>Camera Speed</span>
+                    <span id="speed-value">50</span>
+                </div>
+                <input type="range" id="speed" min="0" max="100" value="50">
+            </div>
+
+            <button id="play-btn" disabled>▶ ACTIVATE</button>
+            <button id="pause-btn" disabled>⏸ SUSPEND</button>
+        </div>
+
+        <div id="info">
+            <p><strong>NEURAL STATUS:</strong> <span class="status" id="status">STANDBY</span></p>
+            <p><strong>INTERACTIVE CONTROLS:</strong></p>
+            <p>• Mouse Drag: Rotate view</p>
+            <p>• Mouse Wheel: Zoom in/out</p>
+            <p>• Click: Pulse effect</p>
+            <p>• Space: Cycle modes</p>
+            <p>• R: Reset camera</p>
+            <p>• F: Toggle fullscreen</p>
+        </div>
+
+        <div id="stats">
+            <div class="stat-row">
+                <span>FPS:</span>
+                <span class="stat-value" id="fps">0</span>
+            </div>
+            <div class="stat-row">
+                <span>Render Time:</span>
+                <span class="stat-value" id="render-time">0ms</span>
+            </div>
+            <div class="stat-row">
+                <span>Particles:</span>
+                <span class="stat-value" id="particles">0</span>
+            </div>
+            <div class="stat-row">
+                <span>Bass:</span>
+                <span class="stat-value" id="bass">0%</span>
+            </div>
+            <div class="stat-row">
+                <span>Mid:</span>
+                <span class="stat-value" id="mid">0%</span>
+            </div>
+            <div class="stat-row">
+                <span>Treble:</span>
+                <span class="stat-value" id="treble">0%</span>
+            </div>
+            <div class="stat-row">
+                <span>Volume:</span>
+                <span class="stat-value" id="volume">0%</span>
+            </div>
+        </div>
+
+        <div id="waveform-display">
+            <canvas id="waveform-canvas"></canvas>
+        </div>
+
+        <div id="loading" class="loading hidden">⚛ QUANTUM PROCESSING ⚛</div>
+    </div>
+
+    <audio id="audio-element" style="display: none;"></audio>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // QUANTUM VISUALIZER PRO - ADVANCED NEURAL AUDIO ENGINE
+        // Production-grade Three.js Music Visualization System with Real Audio Analysis
+
+        class QuantumVisualizerPro {
+            constructor() {
+                this.container = document.getElementById('canvas-container');
+                this.audioContext = null;
+                this.analyser = null;
+                this.audioSource = null;
+                this.audioElement = document.getElementById('audio-element');
+                this.isPlaying = false;
+                this.visualizationMode = 'quantum';
+
+                // Audio analysis
+                this.frequencyData = null;
+                this.timeDomainData = null;
+                this.bass = 0;
+                this.mid = 0;
+                this.treble = 0;
+                this.volume = 0;
+
+                // Performance tracking
+                this.frameCount = 0;
+                this.lastTime = performance.now();
+                this.fps = 0;
+                this.renderTime = 0;
+
+                // User settings
+                this.settings = {
+                    intensity: 0.5,
+                    bloom: 0.75,
+                    speed: 0.5
+                };
+
+                this.visualizationObjects = {};
+                this.init();
+            }
+
+            init() {
+                this.setupScene();
+                this.setupCamera();
+                this.setupRenderer();
+                this.setupLights();
+                this.setupPostProcessing();
+                this.setupControls();
+                this.setupEventListeners();
+                this.setupWaveformDisplay();
+                this.createAllVisualizations();
+                this.animate();
+            }
+
+            setupScene() {
+                this.scene = new THREE.Scene();
+                this.scene.fog = new THREE.FogExp2(0x000000, 0.0008);
+
+                // Add background stars
+                this.createStarfield();
+            }
+
+            createStarfield() {
+                const geometry = new THREE.BufferGeometry();
+                const vertices = [];
+                const colors = [];
+
+                for (let i = 0; i < 10000; i++) {
+                    vertices.push(
+                        (Math.random() - 0.5) * 2000,
+                        (Math.random() - 0.5) * 2000,
+                        (Math.random() - 0.5) * 2000
+                    );
+                    colors.push(
+                        Math.random(),
+                        Math.random(),
+                        Math.random()
+                    );
+                }
+
+                geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+                geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+                const material = new THREE.PointsMaterial({
+                    size: 0.5,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.6
+                });
+
+                this.starfield = new THREE.Points(geometry, material);
+                this.scene.add(this.starfield);
+            }
+
+            setupCamera() {
+                this.camera = new THREE.PerspectiveCamera(
+                    75,
+                    window.innerWidth / window.innerHeight,
+                    0.1,
+                    2000
+                );
+                this.camera.position.set(0, 30, 80);
+                this.initialCameraPosition = this.camera.position.clone();
+            }
+
+            setupRenderer() {
+                this.renderer = new THREE.WebGLRenderer({
+                    antialias: true,
+                    alpha: true,
+                    powerPreference: "high-performance"
+                });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.renderer.toneMappingExposure = 1.5;
+                this.container.appendChild(this.renderer.domElement);
+            }
+
+            setupLights() {
+                const ambientLight = new THREE.AmbientLight(0x404040, 0.3);
+                this.scene.add(ambientLight);
+
+                this.pointLight1 = new THREE.PointLight(0x00ffff, 2, 200);
+                this.pointLight1.position.set(50, 50, 50);
+                this.scene.add(this.pointLight1);
+
+                this.pointLight2 = new THREE.PointLight(0xff00ff, 2, 200);
+                this.pointLight2.position.set(-50, -50, -50);
+                this.scene.add(this.pointLight2);
+
+                this.pointLight3 = new THREE.PointLight(0xffff00, 2, 200);
+                this.pointLight3.position.set(0, 50, -50);
+                this.scene.add(this.pointLight3);
+            }
+
+            setupPostProcessing() {
+                this.composer = new THREE.EffectComposer(this.renderer);
+                this.renderPass = new THREE.RenderPass(this.scene, this.camera);
+                this.composer.addPass(this.renderPass);
+
+                this.bloomPass = new THREE.UnrealBloomPass(
+                    new THREE.Vector2(window.innerWidth, window.innerHeight),
+                    1.5, 0.4, 0.85
+                );
+                this.composer.addPass(this.bloomPass);
+
+                const customShader = {
+                    uniforms: {
+                        tDiffuse: { value: null },
+                        time: { value: 0 },
+                        distortion: { value: 0 },
+                        intensity: { value: 1.0 }
+                    },
+                    vertexShader: `
+                        varying vec2 vUv;
+                        void main() {
+                            vUv = uv;
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                        }
+                    `,
+                    fragmentShader: `
+                        uniform sampler2D tDiffuse;
+                        uniform float time;
+                        uniform float distortion;
+                        uniform float intensity;
+                        varying vec2 vUv;
+
+                        void main() {
+                            vec2 uv = vUv;
+
+                            // Enhanced chromatic aberration
+                            float amount = 0.005 * distortion * intensity;
+                            vec2 direction = normalize(uv - 0.5);
+                            float dist = length(uv - 0.5);
+
+                            vec4 color;
+                            color.r = texture2D(tDiffuse, uv + direction * amount * 1.0).r;
+                            color.g = texture2D(tDiffuse, uv + direction * amount * 0.5).g;
+                            color.b = texture2D(tDiffuse, uv - direction * amount * 0.5).b;
+                            color.a = 1.0;
+
+                            // Enhanced vignette
+                            color.rgb *= 1.0 - dist * 0.7;
+
+                            // Dynamic film grain
+                            float grain = (fract(sin(dot(uv * time * 0.1, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.08;
+                            color.rgb += grain * intensity;
+
+                            // Subtle color shift
+                            color.rgb += vec3(
+                                sin(time * 0.5) * 0.02,
+                                cos(time * 0.7) * 0.02,
+                                sin(time * 0.3) * 0.02
+                            ) * distortion;
+
+                            gl_FragColor = color;
+                        }
+                    `
+                };
+
+                this.customPass = new THREE.ShaderPass(customShader);
+                this.composer.addPass(this.customPass);
+            }
+
+            setupControls() {
+                this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+                this.controls.enableDamping = true;
+                this.controls.dampingFactor = 0.05;
+                this.controls.rotateSpeed = 0.5;
+                this.controls.autoRotate = true;
+                this.controls.autoRotateSpeed = 0.5;
+                this.controls.minDistance = 20;
+                this.controls.maxDistance = 200;
+            }
+
+            setupWaveformDisplay() {
+                this.waveformCanvas = document.getElementById('waveform-canvas');
+                this.waveformCtx = this.waveformCanvas.getContext('2d');
+                this.waveformCanvas.width = 300;
+                this.waveformCanvas.height = 100;
+            }
+
+            createAllVisualizations() {
+                this.createQuantumParticles();
+                this.createNeuralNetwork();
+                this.createGalaxySpiral();
+                this.createFractalGeometry();
+                this.createWaveformTunnel();
+                this.createDNAHelix();
+                this.switchVisualization('quantum');
+            }
+
+            createQuantumParticles() {
+                const particleCount = 50000;
+                const geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(particleCount * 3);
+                const colors = new Float32Array(particleCount * 3);
+                const sizes = new Float32Array(particleCount);
+                const velocities = new Float32Array(particleCount * 3);
+
+                for (let i = 0; i < particleCount; i++) {
+                    const i3 = i * 3;
+                    const radius = 30 + Math.random() * 30;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.random() * Math.PI * 2;
+
+                    positions[i3] = radius * Math.sin(theta) * Math.cos(phi);
+                    positions[i3 + 1] = radius * Math.sin(theta) * Math.sin(phi);
+                    positions[i3 + 2] = radius * Math.cos(theta);
+
+                    const hue = (radius / 60) * 360;
+                    const color = new THREE.Color(`hsl(${hue}, 100%, 50%)`);
+                    colors[i3] = color.r;
+                    colors[i3 + 1] = color.g;
+                    colors[i3 + 2] = color.b;
+
+                    sizes[i] = Math.random() * 2.5 + 0.5;
+
+                    velocities[i3] = (Math.random() - 0.5) * 0.02;
+                    velocities[i3 + 1] = (Math.random() - 0.5) * 0.02;
+                    velocities[i3 + 2] = (Math.random() - 0.5) * 0.02;
+                }
+
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+                geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 3));
+
+                const material = new THREE.ShaderMaterial({
+                    uniforms: {
+                        time: { value: 0 },
+                        bass: { value: 0 },
+                        mid: { value: 0 },
+                        treble: { value: 0 },
+                        intensity: { value: 1.0 }
+                    },
+                    vertexShader: `
+                        attribute float size;
+                        attribute vec3 color;
+                        attribute vec3 velocity;
+                        varying vec3 vColor;
+                        uniform float time;
+                        uniform float bass;
+                        uniform float mid;
+                        uniform float treble;
+                        uniform float intensity;
+
+                        void main() {
+                            vColor = color;
+                            vec3 pos = position;
+
+                            // Complex wave motion
+                            float distance = length(pos);
+                            float wave1 = sin(distance * 0.05 - time * 3.0) * bass * 10.0;
+                            float wave2 = cos(distance * 0.08 + time * 2.0) * mid * 8.0;
+                            float wave3 = sin(pos.x * 0.1 + time) * treble * 6.0;
+
+                            pos *= 1.0 + (wave1 + wave2 + wave3) * 0.05 * intensity;
+
+                            // Spiral motion
+                            float angle = time * mid * 0.5 + distance * 0.02;
+                            mat3 rotation = mat3(
+                                cos(angle), -sin(angle), 0.0,
+                                sin(angle), cos(angle), 0.0,
+                                0.0, 0.0, 1.0
+                            );
+                            pos = rotation * pos;
+
+                            // Add velocity-based movement
+                            pos += velocity * sin(time + distance) * bass * 5.0;
+
+                            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                            float finalSize = size * (1.0 + treble * 3.0) * intensity;
+                            gl_PointSize = finalSize * (400.0 / -mvPosition.z);
+                            gl_Position = projectionMatrix * mvPosition;
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec3 vColor;
+
+                        void main() {
+                            vec2 center = gl_PointCoord - 0.5;
+                            float dist = length(center);
+
+                            if (dist > 0.5) discard;
+
+                            // Soft glow effect
+                            float alpha = 1.0 - smoothstep(0.3, 0.5, dist);
+                            vec3 color = vColor * (1.0 + alpha * 0.5);
+
+                            // Add sparkle
+                            float sparkle = pow(1.0 - dist * 2.0, 3.0);
+                            color += sparkle * 0.3;
+
+                            gl_FragColor = vec4(color, alpha);
+                        }
+                    `,
+                    transparent: true,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+
+                this.visualizationObjects.quantum = new THREE.Points(geometry, material);
+                this.scene.add(this.visualizationObjects.quantum);
+            }
+
+            createNeuralNetwork() {
+                const group = new THREE.Group();
+                const nodeCount = 150;
+                const nodes = [];
+
+                // Create layered network structure
+                const layers = 5;
+                const nodesPerLayer = nodeCount / layers;
+
+                const nodeGeometry = new THREE.SphereGeometry(0.5, 16, 16);
+
+                for (let layer = 0; layer < layers; layer++) {
+                    for (let i = 0; i < nodesPerLayer; i++) {
+                        const nodeMaterial = new THREE.MeshPhongMaterial({
+                            color: new THREE.Color().setHSL(layer / layers, 1, 0.5),
+                            emissive: new THREE.Color().setHSL(layer / layers, 1, 0.3),
+                            emissiveIntensity: 0.7,
+                            transparent: true,
+                            opacity: 0.9
+                        });
+
+                        const node = new THREE.Mesh(nodeGeometry, nodeMaterial);
+                        const angle = (i / nodesPerLayer) * Math.PI * 2;
+                        const radius = 20 + layer * 5;
+
+                        node.position.set(
+                            Math.cos(angle) * radius,
+                            (layer - layers / 2) * 10,
+                            Math.sin(angle) * radius
+                        );
+
+                        node.userData.layer = layer;
+                        node.userData.angle = angle;
+                        nodes.push(node);
+                        group.add(node);
+                    }
+                }
+
+                // Create connections
+                for (let i = 0; i < nodes.length; i++) {
+                    const node1 = nodes[i];
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const node2 = nodes[j];
+
+                        // Connect adjacent layers more frequently
+                        if (Math.abs(node1.userData.layer - node2.userData.layer) === 1 && Math.random() > 0.7) {
+                            const points = [node1.position, node2.position];
+                            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+
+                            const lineMaterial = new THREE.LineBasicMaterial({
+                                color: new THREE.Color().setHSL((node1.userData.layer + node2.userData.layer) / (layers * 2), 1, 0.5),
+                                transparent: true,
+                                opacity: 0.4
+                            });
+
+                            const line = new THREE.Line(geometry, lineMaterial);
+                            line.userData.nodes = [node1, node2];
+                            group.add(line);
+                        }
+                    }
+                }
+
+                group.userData.nodes = nodes;
+                this.visualizationObjects.neural = group;
+                this.scene.add(group);
+                group.visible = false;
+            }
+
+            createGalaxySpiral() {
+                const particleCount = 40000;
+                const geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(particleCount * 3);
+                const colors = new Float32Array(particleCount * 3);
+                const sizes = new Float32Array(particleCount);
+
+                for (let i = 0; i < particleCount; i++) {
+                    const i3 = i * 3;
+                    const t = i / particleCount;
+                    const angle = t * Math.PI * 8;
+                    const radius = t * 80;
+
+                    // Multiple spiral arms
+                    const arms = 3;
+                    const armOffset = (i % arms) * ((Math.PI * 2) / arms);
+                    const finalAngle = angle + armOffset;
+
+                    positions[i3] = Math.cos(finalAngle) * radius + (Math.random() - 0.5) * 5;
+                    positions[i3 + 1] = (Math.random() - 0.5) * 10 * (1 - t);
+                    positions[i3 + 2] = Math.sin(finalAngle) * radius + (Math.random() - 0.5) * 5;
+
+                    const color = new THREE.Color().setHSL(0.6 - t * 0.3, 1, 0.5 + t * 0.3);
+                    colors[i3] = color.r;
+                    colors[i3 + 1] = color.g;
+                    colors[i3 + 2] = color.b;
+
+                    sizes[i] = Math.random() * 2 + 0.5;
+                }
+
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+                const material = new THREE.PointsMaterial({
+                    size: 1.5,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.8,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+
+                this.visualizationObjects.galaxy = new THREE.Points(geometry, material);
+                this.scene.add(this.visualizationObjects.galaxy);
+                this.visualizationObjects.galaxy.visible = false;
+            }
+
+            createFractalGeometry() {
+                const group = new THREE.Group();
+
+                const createFractalCube = (size, depth, maxDepth, parentPos = new THREE.Vector3()) => {
+                    if (depth >= maxDepth) return;
+
+                    const geometry = new THREE.BoxGeometry(size, size, size);
+                    const edges = new THREE.EdgesGeometry(geometry);
+                    const material = new THREE.LineBasicMaterial({
+                        color: new THREE.Color().setHSL(depth / maxDepth, 1, 0.5),
+                        transparent: true,
+                        opacity: 0.8 - (depth / maxDepth) * 0.4
+                    });
+                    const cube = new THREE.LineSegments(edges, material);
+                    cube.position.copy(parentPos);
+                    cube.userData.depth = depth;
+                    cube.userData.baseSize = size;
+                    group.add(cube);
+
+                    const offset = size * 1.2;
+                    const positions = [
+                        new THREE.Vector3(offset, 0, 0),
+                        new THREE.Vector3(-offset, 0, 0),
+                        new THREE.Vector3(0, offset, 0),
+                        new THREE.Vector3(0, -offset, 0),
+                        new THREE.Vector3(0, 0, offset),
+                        new THREE.Vector3(0, 0, -offset)
+                    ];
+
+                    positions.forEach(pos => {
+                        const newPos = parentPos.clone().add(pos);
+                        createFractalCube(size * 0.5, depth + 1, maxDepth, newPos);
+                    });
+                };
+
+                createFractalCube(8, 0, 4);
+
+                this.visualizationObjects.fractal = group;
+                this.scene.add(group);
+                group.visible = false;
+            }
+
+            createWaveformTunnel() {
+                const geometry = new THREE.CylinderGeometry(25, 25, 150, 64, 100, true);
+                const material = new THREE.ShaderMaterial({
+                    uniforms: {
+                        time: { value: 0 },
+                        bass: { value: 0 },
+                        mid: { value: 0 },
+                        treble: { value: 0 }
+                    },
+                    vertexShader: `
+                        varying vec2 vUv;
+                        varying vec3 vPosition;
+                        uniform float time;
+                        uniform float bass;
+                        uniform float mid;
+
+                        void main() {
+                            vUv = uv;
+                            vPosition = position;
+
+                            vec3 pos = position;
+
+                            float wave1 = sin(pos.y * 0.05 + time * 3.0) * bass * 8.0;
+                            float wave2 = cos(pos.y * 0.08 - time * 2.0) * mid * 6.0;
+
+                            float angle = atan(pos.x, pos.z);
+                            float wave3 = sin(angle * 4.0 + time) * bass * 3.0;
+
+                            pos.x += wave1 * cos(time + pos.y * 0.05) + wave3;
+                            pos.z += wave1 * sin(time + pos.y * 0.05) + wave3;
+                            pos.x *= 1.0 + wave2 * 0.1;
+                            pos.z *= 1.0 + wave2 * 0.1;
+
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+                        }
+                    `,
+                    fragmentShader: `
+                        varying vec2 vUv;
+                        varying vec3 vPosition;
+                        uniform float time;
+                        uniform float treble;
+
+                        void main() {
+                            float angle = atan(vPosition.x, vPosition.z);
+                            float pattern = sin(angle * 8.0 + time * 2.0) * 0.5 + 0.5;
+
+                            vec3 color1 = vec3(0.0, 1.0, 1.0);
+                            vec3 color2 = vec3(1.0, 0.0, 1.0);
+                            vec3 color3 = vec3(1.0, 1.0, 0.0);
+
+                            vec3 color = mix(color1, color2, pattern);
+                            color = mix(color, color3, sin(vPosition.y * 0.1 + time) * 0.5 + 0.5);
+
+                            color += treble * 0.5;
+
+                            float alpha = 0.7;
+                            gl_FragColor = vec4(color, alpha);
+                        }
+                    `,
+                    transparent: true,
+                    side: THREE.DoubleSide,
+                    blending: THREE.AdditiveBlending
+                });
+
+                this.visualizationObjects.waveform = new THREE.Mesh(geometry, material);
+                this.visualizationObjects.waveform.rotation.x = Math.PI / 2;
+                this.scene.add(this.visualizationObjects.waveform);
+                this.visualizationObjects.waveform.visible = false;
+            }
+
+            createDNAHelix() {
+                const group = new THREE.Group();
+                const segments = 100;
+                const radius = 10;
+                const height = 100;
+
+                // Create two helices
+                for (let helix = 0; helix < 2; helix++) {
+                    const points = [];
+                    for (let i = 0; i <= segments; i++) {
+                        const t = i / segments;
+                        const angle = t * Math.PI * 8 + helix * Math.PI;
+                        const y = (t - 0.5) * height;
+
+                        points.push(new THREE.Vector3(
+                            Math.cos(angle) * radius,
+                            y,
+                            Math.sin(angle) * radius
+                        ));
+                    }
+
+                    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                    const material = new THREE.LineBasicMaterial({
+                        color: helix === 0 ? 0x00ffff : 0xff00ff,
+                        linewidth: 2
+                    });
+                    const line = new THREE.Line(geometry, material);
+                    group.add(line);
+
+                    // Add spheres at points
+                    for (let i = 0; i < points.length; i += 5) {
+                        const sphereGeometry = new THREE.SphereGeometry(0.8, 16, 16);
+                        const sphereMaterial = new THREE.MeshPhongMaterial({
+                            color: helix === 0 ? 0x00ffff : 0xff00ff,
+                            emissive: helix === 0 ? 0x00ffff : 0xff00ff,
+                            emissiveIntensity: 0.5
+                        });
+                        const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+                        sphere.position.copy(points[i]);
+                        group.add(sphere);
+                    }
+                }
+
+                // Add connecting bars
+                for (let i = 0; i <= segments; i += 5) {
+                    const t = i / segments;
+                    const angle = t * Math.PI * 8;
+                    const y = (t - 0.5) * height;
+
+                    const pos1 = new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+                    const pos2 = new THREE.Vector3(Math.cos(angle + Math.PI) * radius, y, Math.sin(angle + Math.PI) * radius);
+
+                    const points = [pos1, pos2];
+                    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                    const material = new THREE.LineBasicMaterial({
+                        color: 0xffff00,
+                        transparent: true,
+                        opacity: 0.6
+                    });
+                    const line = new THREE.Line(geometry, material);
+                    group.add(line);
+                }
+
+                this.visualizationObjects.dna = group;
+                this.scene.add(group);
+                group.visible = false;
+            }
+
+            switchVisualization(mode) {
+                Object.keys(this.visualizationObjects).forEach(key => {
+                    this.visualizationObjects[key].visible = (key === mode);
+                });
+                this.visualizationMode = mode;
+            }
+
+            setupEventListeners() {
+                // Window resize
+                window.addEventListener('resize', () => this.onWindowResize());
+
+                // File upload zone
+                const uploadZone = document.getElementById('upload-zone');
+                const fileInput = document.getElementById('audio-file');
+
+                uploadZone.addEventListener('click', () => fileInput.click());
+
+                uploadZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadZone.classList.add('dragover');
+                });
+
+                uploadZone.addEventListener('dragleave', () => {
+                    uploadZone.classList.remove('dragover');
+                });
+
+                uploadZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadZone.classList.remove('dragover');
+                    if (e.dataTransfer.files.length > 0) {
+                        this.loadAudioFile(e.dataTransfer.files[0]);
+                    }
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.loadAudioFile(e.target.files[0]);
+                    }
+                });
+
+                // Playback controls
+                document.getElementById('play-btn').addEventListener('click', () => this.play());
+                document.getElementById('pause-btn').addEventListener('click', () => this.pause());
+
+                // Visualization mode
+                document.getElementById('viz-mode').addEventListener('change', (e) => {
+                    this.switchVisualization(e.target.value);
+                });
+
+                // Sliders
+                document.getElementById('intensity').addEventListener('input', (e) => {
+                    this.settings.intensity = e.target.value / 100;
+                    document.getElementById('intensity-value').textContent = e.target.value;
+                });
+
+                document.getElementById('bloom').addEventListener('input', (e) => {
+                    this.settings.bloom = e.target.value / 100;
+                    document.getElementById('bloom-value').textContent = e.target.value;
+                    this.bloomPass.strength = this.settings.bloom * 3;
+                });
+
+                document.getElementById('speed').addEventListener('input', (e) => {
+                    this.settings.speed = e.target.value / 100;
+                    document.getElementById('speed-value').textContent = e.target.value;
+                    this.controls.autoRotateSpeed = this.settings.speed * 2;
+                });
+
+                // Keyboard controls
+                document.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        const modes = ['quantum', 'neural', 'galaxy', 'fractal', 'waveform', 'dna'];
+                        const currentIndex = modes.indexOf(this.visualizationMode);
+                        const nextIndex = (currentIndex + 1) % modes.length;
+                        this.switchVisualization(modes[nextIndex]);
+                        document.getElementById('viz-mode').value = modes[nextIndex];
+                    } else if (e.code === 'KeyR') {
+                        this.camera.position.copy(this.initialCameraPosition);
+                        this.controls.reset();
+                    } else if (e.code === 'KeyF') {
+                        if (!document.fullscreenElement) {
+                            document.documentElement.requestFullscreen();
+                        } else {
+                            document.exitFullscreen();
+                        }
+                    }
+                });
+
+                // Click pulse effect
+                this.renderer.domElement.addEventListener('click', () => {
+                    const originalStrength = this.bloomPass.strength;
+                    this.bloomPass.strength = originalStrength * 2;
+                    setTimeout(() => {
+                        this.bloomPass.strength = originalStrength;
+                    }, 150);
+                });
+
+                // Audio element events
+                this.audioElement.addEventListener('ended', () => {
+                    this.isPlaying = false;
+                    document.getElementById('status').textContent = 'COMPLETE';
+                });
+
+                this.audioElement.addEventListener('error', () => {
+                    alert('Error loading audio file');
+                    document.getElementById('status').textContent = 'ERROR';
+                });
+            }
+
+            loadAudioFile(file) {
+                document.getElementById('loading').classList.remove('hidden');
+                document.getElementById('status').textContent = 'LOADING...';
+
+                const url = URL.createObjectURL(file);
+                this.audioElement.src = url;
+
+                // Show filename
+                document.getElementById('file-name').textContent = `♫ ${file.name}`;
+                document.getElementById('file-name').classList.remove('hidden');
+
+                // Setup audio context
+                if (!this.audioContext) {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+
+                // Create analyser
+                if (!this.analyser) {
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.analyser.fftSize = 2048;
+                    this.analyser.smoothingTimeConstant = 0.8;
+                }
+
+                // Connect audio source
+                if (this.audioSource) {
+                    this.audioSource.disconnect();
+                }
+
+                this.audioSource = this.audioContext.createMediaElementSource(this.audioElement);
+                this.audioSource.connect(this.analyser);
+                this.analyser.connect(this.audioContext.destination);
+
+                this.frequencyData = new Uint8Array(this.analyser.frequencyBinCount);
+                this.timeDomainData = new Uint8Array(this.analyser.fftSize);
+
+                this.audioElement.load();
+
+                setTimeout(() => {
+                    document.getElementById('loading').classList.add('hidden');
+                    document.getElementById('status').textContent = 'READY';
+                    document.getElementById('play-btn').disabled = false;
+                    document.getElementById('pause-btn').disabled = false;
+                }, 500);
+            }
+
+            play() {
+                if (this.audioContext && this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+                this.audioElement.play();
+                this.isPlaying = true;
+                document.getElementById('status').textContent = 'ACTIVE';
+            }
+
+            pause() {
+                this.audioElement.pause();
+                this.isPlaying = false;
+                document.getElementById('status').textContent = 'PAUSED';
+            }
+
+            updateAudioData() {
+                if (this.analyser && this.frequencyData) {
+                    this.analyser.getByteFrequencyData(this.frequencyData);
+                    this.analyser.getByteTimeDomainData(this.timeDomainData);
+
+                    // Calculate frequency ranges
+                    const bassEnd = Math.floor(this.frequencyData.length * 0.15);
+                    const midEnd = Math.floor(this.frequencyData.length * 0.5);
+
+                    let bassSum = 0, midSum = 0, trebleSum = 0, totalSum = 0;
+
+                    for (let i = 0; i < bassEnd; i++) {
+                        bassSum += this.frequencyData[i];
+                    }
+                    for (let i = bassEnd; i < midEnd; i++) {
+                        midSum += this.frequencyData[i];
+                    }
+                    for (let i = midEnd; i < this.frequencyData.length; i++) {
+                        trebleSum += this.frequencyData[i];
+                    }
+                    for (let i = 0; i < this.frequencyData.length; i++) {
+                        totalSum += this.frequencyData[i];
+                    }
+
+                    this.bass = (bassSum / bassEnd) / 255;
+                    this.mid = (midSum / (midEnd - bassEnd)) / 255;
+                    this.treble = (trebleSum / (this.frequencyData.length - midEnd)) / 255;
+                    this.volume = (totalSum / this.frequencyData.length) / 255;
+
+                    // Update UI
+                    document.getElementById('bass').textContent = Math.round(this.bass * 100) + '%';
+                    document.getElementById('mid').textContent = Math.round(this.mid * 100) + '%';
+                    document.getElementById('treble').textContent = Math.round(this.treble * 100) + '%';
+                    document.getElementById('volume').textContent = Math.round(this.volume * 100) + '%';
+
+                    // Draw waveform
+                    this.drawWaveform();
+                }
+            }
+
+            drawWaveform() {
+                const width = this.waveformCanvas.width;
+                const height = this.waveformCanvas.height;
+                const ctx = this.waveformCtx;
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.fillRect(0, 0, width, height);
+
+                if (!this.timeDomainData) return;
+
+                // Draw frequency bars
+                const barWidth = width / this.frequencyData.length;
+                const gradient = ctx.createLinearGradient(0, 0, 0, height);
+                gradient.addColorStop(0, '#0ff');
+                gradient.addColorStop(0.5, '#f0f');
+                gradient.addColorStop(1, '#ff0');
+
+                ctx.fillStyle = gradient;
+
+                for (let i = 0; i < this.frequencyData.length; i++) {
+                    const barHeight = (this.frequencyData[i] / 255) * height;
+                    const x = i * barWidth;
+                    const y = height - barHeight;
+
+                    ctx.fillRect(x, y, barWidth - 1, barHeight);
+                }
+
+                // Draw waveform
+                ctx.beginPath();
+                ctx.strokeStyle = '#0f0';
+                ctx.lineWidth = 2;
+
+                const sliceWidth = width / this.timeDomainData.length;
+                let x = 0;
+
+                for (let i = 0; i < this.timeDomainData.length; i++) {
+                    const v = this.timeDomainData[i] / 255.0;
+                    const y = v * height;
+
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+
+                    x += sliceWidth;
+                }
+
+                ctx.stroke();
+            }
+
+            updateVisualizations(time) {
+                const intensity = this.settings.intensity;
+
+                // Update quantum particles
+                if (this.visualizationObjects.quantum && this.visualizationObjects.quantum.visible) {
+                    const material = this.visualizationObjects.quantum.material;
+                    material.uniforms.time.value = time;
+                    material.uniforms.bass.value = this.bass;
+                    material.uniforms.mid.value = this.mid;
+                    material.uniforms.treble.value = this.treble;
+                    material.uniforms.intensity.value = intensity;
+                    this.visualizationObjects.quantum.rotation.y = time * 0.1 * this.settings.speed;
+                }
+
+                // Update neural network
+                if (this.visualizationObjects.neural && this.visualizationObjects.neural.visible) {
+                    this.visualizationObjects.neural.rotation.y = time * 0.15 * this.settings.speed;
+                    this.visualizationObjects.neural.rotation.x = Math.sin(time * 0.5) * 0.2;
+                    const nodes = this.visualizationObjects.neural.userData.nodes;
+                    if (nodes) {
+                        nodes.forEach((node, i) => {
+                            const scale = 1 + Math.sin(time * 2 + i * 0.1) * this.bass * 0.8 * intensity;
+                            node.scale.setScalar(scale);
+                            node.material.emissiveIntensity = 0.5 + this.mid * 1.5;
+                        });
+                    }
+                }
+
+                // Update galaxy spiral
+                if (this.visualizationObjects.galaxy && this.visualizationObjects.galaxy.visible) {
+                    this.visualizationObjects.galaxy.rotation.y = time * 0.2 * this.settings.speed;
+                    this.visualizationObjects.galaxy.rotation.x = Math.sin(time * 0.3) * 0.3;
+                    this.visualizationObjects.galaxy.scale.setScalar(1 + this.bass * 0.3 * intensity);
+                }
+
+                // Update fractal geometry
+                if (this.visualizationObjects.fractal && this.visualizationObjects.fractal.visible) {
+                    this.visualizationObjects.fractal.rotation.x = time * 0.15 * this.settings.speed;
+                    this.visualizationObjects.fractal.rotation.y = time * 0.25 * this.settings.speed;
+                    this.visualizationObjects.fractal.scale.setScalar(1 + this.bass * 0.6 * intensity);
+                }
+
+                // Update waveform tunnel
+                if (this.visualizationObjects.waveform && this.visualizationObjects.waveform.visible) {
+                    const material = this.visualizationObjects.waveform.material;
+                    material.uniforms.time.value = time;
+                    material.uniforms.bass.value = this.bass * intensity;
+                    material.uniforms.mid.value = this.mid * intensity;
+                    material.uniforms.treble.value = this.treble * intensity;
+                }
+
+                // Update DNA helix
+                if (this.visualizationObjects.dna && this.visualizationObjects.dna.visible) {
+                    this.visualizationObjects.dna.rotation.y = time * 0.3 * this.settings.speed;
+                    this.visualizationObjects.dna.scale.setScalar(1 + this.mid * 0.4 * intensity);
+                }
+
+                // Update lights based on audio
+                this.pointLight1.intensity = 2 + this.bass * 5 * intensity;
+                this.pointLight2.intensity = 2 + this.treble * 5 * intensity;
+                this.pointLight3.intensity = 2 + this.mid * 5 * intensity;
+
+                const lightRadius = 70;
+                this.pointLight1.position.x = Math.sin(time * 0.7) * lightRadius;
+                this.pointLight1.position.z = Math.cos(time * 0.7) * lightRadius;
+
+                this.pointLight2.position.x = Math.cos(time * 0.5) * lightRadius;
+                this.pointLight2.position.z = Math.sin(time * 0.5) * lightRadius;
+
+                this.pointLight3.position.x = Math.sin(time * 0.9) * lightRadius * 0.7;
+                this.pointLight3.position.z = Math.cos(time * 0.9) * lightRadius * 0.7;
+
+                // Update post-processing
+                this.customPass.uniforms.time.value = time;
+                this.customPass.uniforms.distortion.value = this.bass;
+                this.customPass.uniforms.intensity.value = intensity;
+
+                // Update starfield
+                if (this.starfield) {
+                    this.starfield.rotation.y = time * 0.02;
+                }
+            }
+
+            onWindowResize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.composer.setSize(window.innerWidth, window.innerHeight);
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+
+                const startTime = performance.now();
+                const time = Date.now() * 0.001;
+
+                // Update FPS counter
+                this.frameCount++;
+                const currentTime = performance.now();
+                if (currentTime >= this.lastTime + 1000) {
+                    this.fps = Math.round((this.frameCount * 1000) / (currentTime - this.lastTime));
+                    document.getElementById('fps').textContent = this.fps;
+                    this.frameCount = 0;
+                    this.lastTime = currentTime;
+                }
+
+                // Update audio data
+                this.updateAudioData();
+
+                // Update visualizations
+                this.updateVisualizations(time);
+
+                // Update controls
+                this.controls.update();
+
+                // Render
+                this.composer.render();
+
+                // Calculate render time
+                this.renderTime = Math.round(performance.now() - startTime);
+                document.getElementById('render-time').textContent = this.renderTime + 'ms';
+
+                // Update particle count
+                const particleCounts = {
+                    quantum: 50000,
+                    galaxy: 40000,
+                    neural: 150,
+                    fractal: '~200',
+                    waveform: '64k verts',
+                    dna: '~600'
+                };
+                document.getElementById('particles').textContent = particleCounts[this.visualizationMode] || 0;
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            new QuantumVisualizerPro();
+        });
+    </script>
+</body>
+</html>
